@@ -1,5 +1,7 @@
 extends Node2D
 
+@export var fallof_staerke: float = 1.0
+
 const GRID_W = 180
 const GRID_H = 180
 const TILE_SIZE = 4
@@ -28,7 +30,13 @@ func _ready() -> void:
 	noise.seed = 42
 	noise.frequency = 0.05
 	generate()
-	
+
+func  falloff(x: int, y:int) -> float:
+	#Normalisieren auf -1..1
+	var nx: float = (float(x) / GRID_W) * 2.0 - 1.0
+	var ny: float = (float(y) / GRID_H) * 2.0 - 1.0
+	# Euklidische Distanz zur Mitte, auf 0..1 geclampt
+	return clamp(sqrt(nx * nx + ny * ny), 0.0, 1.0)
 
 func generate() -> void:
 	grid = []
@@ -36,6 +44,7 @@ func generate() -> void:
 		grid.append([])
 		for y in GRID_H:
 			var wert: float = noise.get_noise_2d(x,y)
+			wert -= falloff(x, y) * fallof_staerke
 			grid[x].append(wert_zu_terrain(wert))
 	queue_redraw()
 	

@@ -4,3 +4,4 @@
 
 [node name="world" type="Node2D" unique_id=1364146786]
 script = ExtResource("1_a02cp")
+fallof_staerke = 0.75
