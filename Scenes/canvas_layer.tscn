@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://dtofovjk2e6qf"]
+
+[node name="CanvasLayer" type="CanvasLayer" unique_id=805508870]
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1804708522]
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=1287093718]
+layout_mode = 2
+
+[node name="Seed-Zeile" type="HBoxContainer" parent="PanelContainer/VBoxContainer" unique_id=700578873]
+layout_mode = 2
+
+[node name="Eingabe-Zeile" type="LineEdit" parent="PanelContainer/VBoxContainer/Seed-Zeile" unique_id=273814751]
+layout_mode = 2
+
+[node name="Random-Button" type="Button" parent="PanelContainer/VBoxContainer/Seed-Zeile" unique_id=835202611]
+layout_mode = 2
+text = "Random"
+
+[node name="Generate-Button" type="Button" parent="PanelContainer/VBoxContainer" unique_id=592347918]
+layout_mode = 2
+text = "Generate"
+
+[node name="Frequenz-Label" type="Label" parent="PanelContainer/VBoxContainer" unique_id=403133213]
+layout_mode = 2
+text = "Frequenz"
+
+[node name="Frequenz-Slider" type="HSlider" parent="PanelContainer/VBoxContainer" unique_id=1786322416]
+layout_mode = 2
+
+[node name="Falloff" type="Label" parent="PanelContainer/VBoxContainer" unique_id=75546205]
+layout_mode = 2
+text = "Falloff"
+
+[node name="Falloff-Slider" type="HSlider" parent="PanelContainer/VBoxContainer" unique_id=1775222653]
+layout_mode = 2
+
+[node name="Baumdichte-Label" type="Label" parent="PanelContainer/VBoxContainer" unique_id=596941789]
+layout_mode = 2
+text = "Baumdichte"
+
+[node name="Baumdichte-Slider" type="HSlider" parent="PanelContainer/VBoxContainer" unique_id=104472058]
+layout_mode = 2

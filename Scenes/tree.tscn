@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://cises7sv0vcwv"]
+
+[ext_resource type="Texture2D" uid="uid://cnjapm7j8q05a" path="res://Assets/Props/Trees01.tres" id="1_0vwjc"]
+
+[node name="Tree" type="Node2D" unique_id=332381938]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=301030135]
+texture = ExtResource("1_0vwjc")
