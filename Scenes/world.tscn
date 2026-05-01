@@ -6,10 +6,13 @@
 
 [node name="world" type="Node2D" unique_id=1364146786]
 script = ExtResource("1_a02cp")
-fallof_staerke = 0.2
+falloff_strength = 0.2
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=1833101971]
 position = Vector2(22, 0)
+tile_set = ExtResource("2_go701")
+
+[node name="TileMapLayer2" type="TileMapLayer" parent="." unique_id=15625949]
 tile_set = ExtResource("2_go701")
 
 [node name="Player" parent="." unique_id=1013190344 instance=ExtResource("3_5a7ea")]

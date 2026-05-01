@@ -1,7 +1,7 @@
 extends Node2D
 
-const GRID_W = 80
-const GRID_H = 60
+const GRID_W = 200
+const GRID_H = 200
 const TILE_SIZE = 4
 
 enum Terrain {WATER, COAST, FOREST, DRY_EARTH, SAVANNA}
@@ -15,8 +15,9 @@ const SCHWELLEN = [
 	[1.1, Terrain.SAVANNA],	
 ]
 
-@onready var tile_map: TileMapLayer = $TileMapLayer
-@export var fallof_staerke: float = 1.0
+@onready var tile_map_islands: TileMapLayer = $TileMapLayer
+@onready var tile_map_biome: TileMapLayer = $TileMapLayer2
+@export var falloff_strength: float = 1.0
 
 var noise: FastNoiseLite
 var grid: Array = []
@@ -34,18 +35,41 @@ func  falloff(x: int, y:int) -> float:
 	# Euklidische Distanz zur Mitte, auf 0..1 geclampt
 	return clamp(sqrt(nx * nx + ny * ny), 0.0, 1.0)
 
+#----------------------------------------------------------
+#----------------------------------------------------------
+#----------------------------------------------------------
 func generate() -> void:
 	grid = []
-	tile_map.clear()
+	tile_map_islands.clear()
+	tile_map_biome.clear() 
 	
-	#Grid befüllen
+	#Pass 1: Water and Coast
 	for x in GRID_W:
 		grid.append([])
 		for y in GRID_H:
-			var wert: float = noise.get_noise_2d(x,y)
-			wert -= falloff(x, y) * fallof_staerke
-			grid[x].append(wert_zu_terrain(wert))
-			
+			var value: float = noise.get_noise_2d(x, y)
+			value -= falloff(x, y) * falloff_strength
+			if value < -0.5:
+				grid[x].append(Terrain.WATER)
+			else:
+				grid[x].append(Terrain.COAST)
+	force_water_border(2)
+	remove_isolated_coast()
+				
+	#Pass 2: Inland-Biome nur wenn genug Cost-Nachbarn
+	for x in GRID_W:
+		for y in GRID_H:
+			if grid[x][y] != Terrain.COAST:
+				continue
+			if (count_land_neighbors(x, y) >= 4) and (min_distance_to_water(x, y, 2)):
+				var value: float = noise.get_noise_2d(x,y)
+				value -= falloff(x,y) * falloff_strength
+				grid[x][y] = value_to_terrain_inland(value)
+	
+	_apply_terrain()
+
+
+func _apply_terrain() -> void:
 	#Terrain-Listen aufbauen
 	var water_cells: Array[Vector2i] = []
 	var coast_cells: Array[Vector2i] = []
@@ -59,32 +83,92 @@ func generate() -> void:
 			match grid[x][y]:
 				Terrain.WATER: water_cells.append(coord)
 				Terrain.COAST: coast_cells.append(coord)
-				Terrain.FOREST: forest_cells.append(coord)
-				Terrain.DRY_EARTH: dryearth_cells.append(coord)
-				Terrain.SAVANNA: savanna_cells.append(coord)
+				Terrain.FOREST: 
+					forest_cells.append(coord)
+					coast_cells.append(coord)
+				Terrain.DRY_EARTH: 
+					dryearth_cells.append(coord)
+					coast_cells.append(coord)
+				Terrain.SAVANNA: 
+					savanna_cells.append(coord)
+					coast_cells.append(coord)
 	
 	#Terrain Set 0 (Küste)
-	tile_map.set_cells_terrain_connect(water_cells, 0, 1, true)
-	tile_map.set_cells_terrain_connect(coast_cells, 0, 0, true)
-	
+	tile_map_islands.set_cells_terrain_connect(water_cells, 0, 1, false)
+	tile_map_islands.set_cells_terrain_connect(coast_cells, 0, 0, true)
 	#Terrain Set 1 (Inland)
-	tile_map.set_cells_terrain_connect(forest_cells, 1, 0, true)
-	tile_map.set_cells_terrain_connect(dryearth_cells, 1, 1, true)
-	tile_map.set_cells_terrain_connect(savanna_cells, 1, 1, true)
-	
-	
-func wert_zu_terrain(wert: float) -> Terrain:
-	for eintrag in SCHWELLEN:
-		if wert < eintrag[0]:
-			return eintrag[1]
-	return Terrain.SAVANNA
+	tile_map_biome.set_cells_terrain_connect(forest_cells, 1, 0, false)
+	tile_map_biome.set_cells_terrain_connect(dryearth_cells, 1, 1, false)
+	tile_map_biome.set_cells_terrain_connect(savanna_cells, 1, 2, false)
+#----------------------------------------------------------
+#----------------------------------------------------------
+#----------------------------------------------------------
 
+func force_water_border(border: int) -> void:
+	for x in GRID_W:
+		for y in GRID_H:
+			if (x < border) or (x >= GRID_W- border) or (y < border) or (y >= GRID_H - border):
+				grid[x][y] = Terrain.WATER
 
+func remove_isolated_coast() -> void:
+	for x in GRID_W:
+		for y  in GRID_H:
+			if grid[x][y] != Terrain.COAST:
+				continue
+			if not has_nxn_block(x, y, 3):
+				grid[x][y] = Terrain.WATER
+
+func check_block(x: int, y: int, start_x: int, start_y: int, size: int) -> bool:
+	for dx in size:
+		for dy in size:
+			var nx = x + start_x + dx
+			var ny = y + start_y + dy
+			if (nx < 0) or (nx >= GRID_W) or (ny < 0) or (ny >= GRID_H):
+				return false
+			if grid[nx][ny] == Terrain.WATER:
+				return false
+	return true
+
+func has_nxn_block(x: int, y: int, size: int) -> bool:
+	for start_x in range(-(size - 1), 1):
+		for start_y in range(-(size - 1), 1):
+			if check_block(x, y, start_x, start_y, size):
+				return true
+	return false
+
+func min_distance_to_water(x:int, y:int, min_dist: int) -> bool:
+	for dx in range(-min_dist, min_dist + 1):
+		for dy in range(-min_dist, min_dist + 1):
+			var nx: int = x + dx
+			var ny: int = y + dy
+			if (nx >= 0) and (nx < GRID_W) and (ny >= 0) and (ny < GRID_H):
+				if grid[nx][ny] == Terrain.WATER:
+					return false
+	return true
+
+func count_land_neighbors(x:int, y:int) -> int:
+	var count: int = 0
+	for offset in [Vector2i(1,0), Vector2i(-1,0), Vector2i(0,1), Vector2i(0,-1)]:
+		var nx: int = x + offset.x
+		var ny: int = y + offset.y
+		if (nx >= 0) and (nx < GRID_W) and (ny >= 0) and (ny < GRID_H):
+			if grid[nx][ny] != Terrain.WATER:
+				count += 1
+	return count
+
+func value_to_terrain_inland(value: float) -> Terrain:
+	if value < 0.3:
+		return Terrain.FOREST
+	elif value < 0.6:
+		return Terrain.DRY_EARTH
+	else:
+		return Terrain.SAVANNA
+	
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):  #Leertaste
 		noise.seed = randi()
 		generate()
 	if event.is_action_pressed("primary_action"):
-		$Player/Camera2D.zoom *= 3
+		$Player/Camera2D.zoom *= 1.5
 	if event.is_action_pressed("ui_page_down"):
 		$Player/Camera2D.zoom *= 0.8
