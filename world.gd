@@ -17,15 +17,24 @@ const SCHWELLEN = [
 
 @onready var tile_map_islands: TileMapLayer = $TileMapLayer
 @onready var tile_map_biome: TileMapLayer = $TileMapLayer2
+
 @export var falloff_strength: float = 1.0
+@export var tree_threshold: float = 0.3
+@export var tree_density: float = 0.4
 
 var noise: FastNoiseLite
+var tree_noise: FastNoiseLite
+var tree_scene: PackedScene = preload("res://Scenes/tree.tscn")
 var grid: Array = []
 
 func _ready() -> void:
 	noise = FastNoiseLite.new()
 	noise.seed = 42
 	noise.frequency = 0.05
+	
+	tree_noise = FastNoiseLite.new()
+	tree_noise.seed = noise.seed + 1
+	tree_noise.frequency = 0.15
 	generate()
 
 func  falloff(x: int, y:int) -> float:
@@ -65,8 +74,10 @@ func generate() -> void:
 				var value: float = noise.get_noise_2d(x,y)
 				value -= falloff(x,y) * falloff_strength
 				grid[x][y] = value_to_terrain_inland(value)
-	
+	#Terrain erstellen
 	_apply_terrain()
+	#Ressourcen erstellen
+	spawn_ressources()
 
 
 func _apply_terrain() -> void:
@@ -172,3 +183,20 @@ func _input(event: InputEvent) -> void:
 		$Player/Camera2D.zoom *= 1.5
 	if event.is_action_pressed("ui_page_down"):
 		$Player/Camera2D.zoom *= 0.8
+
+func spawn_ressources() -> void:
+	#Alte Bäume entfernen
+	for child in get_children():
+		if child.is_in_group("resources"):
+			child.queue_free()
+	
+	for x in GRID_W:
+		for y in GRID_H:
+			if grid[x][y] != Terrain.FOREST:
+				continue
+			var cluster_value = tree_noise.get_noise_2d(x,y)
+			if cluster_value > tree_threshold and randf() < tree_density:
+				var tree = tree_scene.instantiate()
+				tree.position = tile_map_islands.map_to_local(Vector2i(x,y))
+				tree.add_to_group("resources")
+				add_child(tree)
