@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cga426l17xlf0" path="res://world.gd" id="1_a02cp"]
 [ext_resource type="TileSet" uid="uid://m3kquusq4u5w" path="res://Assets/Tilesets/Floor_Tiles.tres" id="2_go701"]
 [ext_resource type="PackedScene" uid="uid://dl0i3e36l38c5" path="res://Scenes/player.tscn" id="3_5a7ea"]
+[ext_resource type="PackedScene" uid="uid://dtofovjk2e6qf" path="res://Scenes/canvas_layer.tscn" id="4_8j60k"]
 
 [node name="world" type="Node2D" unique_id=1364146786]
 script = ExtResource("1_a02cp")
@@ -18,3 +19,7 @@ tile_set = ExtResource("2_go701")
 [node name="Player" parent="." unique_id=1013190344 instance=ExtResource("3_5a7ea")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=838606642]
+
+[node name="CanvasLayer" parent="." unique_id=805508870 instance=ExtResource("4_8j60k")]
+scale = Vector2(0.8, 0.8)
+transform = Transform2D(0.8, 0, 0, 0.8, 0, 0)

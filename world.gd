@@ -19,6 +19,15 @@ const SCHWELLEN = [
 @onready var tile_map_biome: TileMapLayer = $TileMapLayer2
 @onready var player: CharacterBody2D = $Player
 
+@onready var seed_input: LineEdit = $"CanvasLayer/PanelContainer/VBoxContainer/Seed-Zeile/Eingabe-Zeile"
+@onready var random_button: Button = $"CanvasLayer/PanelContainer/VBoxContainer/Seed-Zeile/Random-Button"
+@onready var generate_button: Button = $"CanvasLayer/PanelContainer/VBoxContainer/Generate-Button"
+@onready var frequency_slider: HSlider = $"CanvasLayer/PanelContainer/VBoxContainer/Frequenz-Slider"
+@onready var falloff_slider: HSlider = $"CanvasLayer/PanelContainer/VBoxContainer/Falloff-Slider"
+@onready var density_slider: HSlider = $"CanvasLayer/PanelContainer/VBoxContainer/Baumdichte-Slider"
+
+
+
 @export var falloff_strength: float = 1.0
 @export var tree_threshold: float = 0.3
 @export var tree_density: float = 0.4
@@ -37,7 +46,54 @@ func _ready() -> void:
 	tree_noise = FastNoiseLite.new()
 	tree_noise.seed = noise.seed + 1
 	tree_noise.frequency = 0.15
+	
+		# Slider Setup
+	frequency_slider.min_value = 0.01
+	frequency_slider.max_value = 0.2
+	frequency_slider.step = 0.001
+	frequency_slider.value = noise.frequency
+
+	falloff_slider.min_value = 0.0
+	falloff_slider.max_value = 2.0
+	falloff_slider.step = 0.1
+	falloff_slider.value = falloff_strength
+
+	density_slider.min_value = 0.0
+	density_slider.max_value = 1.0
+	density_slider.step = 0.05
+	density_slider.value = tree_density
+ 
+	#Signals
+	generate_button.pressed.connect(_on_generate_pressed)
+	random_button.pressed.connect(_on_random_pressed)
+	frequency_slider.value_changed.connect(_on_frequency_changed)
+	falloff_slider.value_changed.connect(_on_falloff_changed)
+	density_slider.value_changed.connect(_on_density_changed)
+	   
 	generate()
+
+func _on_generate_pressed() -> void:
+	if seed_input.text != "":
+		noise.seed = seed_input.text.to_int()
+	generate()
+
+func _on_random_pressed() -> void:
+	noise.seed = randi()
+	seed_input.text = str(noise.seed)
+	generate()
+
+func _on_frequency_changed(value: float) -> void:
+	noise.frequency = value
+	generate()
+
+func _on_falloff_changed(value: float) -> void:
+	falloff_strength = value
+	generate()
+
+func _on_density_changed(value: float) -> void:
+	tree_density = value
+	generate()
+
 
 func  falloff(x: int, y:int) -> float:
 	#Normalisieren auf -1..1
@@ -183,7 +239,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):  #Leertaste
 		noise.seed = randi()
 		generate()
-	if event.is_action_pressed("primary_action"):
+	if event.is_action_pressed("ui_page_up"):
 		$Player/Camera2D.zoom *= 1.5
 	if event.is_action_pressed("ui_page_down"):
 		$Player/Camera2D.zoom *= 0.8
