@@ -16,3 +16,5 @@ tile_set = ExtResource("2_go701")
 tile_set = ExtResource("2_go701")
 
 [node name="Player" parent="." unique_id=1013190344 instance=ExtResource("3_5a7ea")]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=838606642]

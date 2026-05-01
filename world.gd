@@ -17,10 +17,12 @@ const SCHWELLEN = [
 
 @onready var tile_map_islands: TileMapLayer = $TileMapLayer
 @onready var tile_map_biome: TileMapLayer = $TileMapLayer2
+@onready var player: CharacterBody2D = $Player
 
 @export var falloff_strength: float = 1.0
 @export var tree_threshold: float = 0.3
 @export var tree_density: float = 0.4
+
 
 var noise: FastNoiseLite
 var tree_noise: FastNoiseLite
@@ -78,6 +80,8 @@ func generate() -> void:
 	_apply_terrain()
 	#Ressourcen erstellen
 	spawn_ressources()
+	
+	move_camera_to_spawn()
 
 
 func _apply_terrain() -> void:
@@ -200,3 +204,21 @@ func spawn_ressources() -> void:
 				tree.position = tile_map_islands.map_to_local(Vector2i(x,y))
 				tree.add_to_group("resources")
 				add_child(tree)
+
+func find_spawn_point() -> Vector2i:
+	#Von der Mitte nach außen suchen
+	var center := Vector2i(GRID_W/2, GRID_H/2)
+	for radius in range(0, GRID_W/2):
+		for dx in range(-radius, radius + 1):
+			for dy in range(-radius, radius + 1):
+				var pos := center + Vector2i(dx, dy)
+				if (pos.x < 0) or (pos.x >= GRID_W) or (pos.y < 0) or (pos.y >= GRID_H):
+					continue
+				if grid[pos.x][pos.x] == Terrain.FOREST:
+					return pos
+	return center
+	
+func move_camera_to_spawn() -> void:
+	var spawn := find_spawn_point()
+	var world_pos := tile_map_islands.map_to_local(spawn)
+	player.position = world_pos
